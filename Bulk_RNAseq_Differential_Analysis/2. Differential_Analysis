@@ -1,4 +1,5 @@
 ##################################################### 1.R script #####################################################
+
 # LD_PRELOAD=/mnt/share1/scratch/haodong/software/pixi_env/base/.pixi/envs/default/lib/libstdc++.so.6 R
 
 library(DESeq2)
