@@ -26,7 +26,7 @@ samples <- data.frame(
   stringsAsFactors = FALSE
 )
 
-#### load the raw count matrix ####
+#### 1. Load the raw count matrix ####
 
 sample_order <- c("N1", "N2", #WT
                   "81", "88",  #frameshift mutation
@@ -39,7 +39,8 @@ colnames(rawcount) <- sample_order
 rownames(rawcount) <- counts$Geneid
 dim(rawcount)
 
-## design matrix (anno table)
+### design matrix (anno table)
+
 anno <- data.frame(
     Sample = c(
         "N1", "N2",
@@ -57,19 +58,22 @@ rownames(anno) <- anno$Sample
 anno <- anno[colnames(rawcount), , drop = FALSE]
 anno$Condition <- factor(anno$Condition, levels = c("WT", "M8188", "G3"))
 
-## check the raw count quality
+### check the raw count quality
+
 rawcount_list <- newSeqExpressionSet(as.matrix(rawcount),phenoData = anno)
 group_colors <- c(WT = "purple", M8188 = "yellow", G3 = "green")
 colors <- unname(group_colors[as.character(anno$Condition)])
 
-## bar plot by EDAseq
+### bar plot by EDAseq
+
 pdf(file.path(OUTDIR, "RLE_rawcount_plot.pdf"), width = 10, height = 6)
 plotRLE(rawcount_list, las = 2, ylab = "Relative Log Expression",
         outline = FALSE, cex.axis = 0.5, col = colors,
         main = "Boxplots", cex.main = 1)
 dev.off()
 
-## PCA plots by PCA tools
+### PCA plots by PCA tools
+
 anno <- anno[match(colnames(rawcount), anno$Sample),] ## reordering anno rows with colnames of rawcount
 lograwcount <- as.matrix(log2(rawcount +1))  ## log transformation of rawcount for PCA plot 
 
@@ -92,9 +96,10 @@ ggplot2::ggsave(
 )
 print(pca_plot)
 
-####################### 2. filter low counts #######################
+#### 2. Filter low counts ####
 
-## plot counts -> cpm
+### plot counts -> cpm
+
 raw_cpm<-cpm(rawcount)
 pdf(file.path(OUTDIR, "counts_vs_CPM1.pdf"), width = 7, height = 6)
 plot(
@@ -109,13 +114,14 @@ dev.off() # check the cpm results
 ### filter low cpm gene
 
 ## CPM cut-off=2
+
 filtered <- rowSums(raw_cpm > 2) >= 2
 table(filtered)
 filtercount <- rawcount[filtered,]
 dim(filtercount)
 filtercount_list <- EDASeq::newSeqExpressionSet(as.matrix(filtercount),phenoData = anno)
 
-## bar plot by EDAseq
+### bar plot by EDAseq
 
 pdf(file.path(OUTDIR, "RLE_plot_filter.pdf"), width = 10, height = 6)
 plotRLE(filtercount_list, las = 2, ylab = "Relative Log Expression",
@@ -123,7 +129,7 @@ plotRLE(filtercount_list, las = 2, ylab = "Relative Log Expression",
         main = "Boxplots", cex.main = 1)
 dev.off()
 
-## PCA plots by PCA tools
+### PCA plots by PCA tools
 
 anno <- anno[match(colnames(filtercount), anno$Sample), , drop = FALSE]
 logfiltercount <- log2(as.matrix(filtercount) + 1)
@@ -148,11 +154,8 @@ ggplot2::ggsave(
     width = 10, height = 7
 )
 print(pca_filtered)
-############################### 3. Create DESeq2 datasets #############################
 
-### filter counts
-
-## CPM cut-off = numeric threshold or using filterByExpr function to give
+#### 3. Create DESeq2 datasets ####
 
 ##dds <- DESeqDataSetFromMatrix(countData = rawcount, colData = anno, design = ~Condition )   ##rawcount ## simpledesign
 ##dds <- DESeqDataSetFromMatrix(countData = rawcount, colData = anno, design =  ~Batch+Condition )  ###USE this one if you have extra col in anno data with Batch info
@@ -173,27 +176,28 @@ rld <- DESeq2::rlog(dds, blind = TRUE) ### Transform counts for data visualizati
 ## Extract rlog-transformed values for visualization
 rlog_counts <- as.data.frame(SummarizedExperiment::assay(rld))
 
-## Run DESEQ2
+### Run DESEQ2
+
 dds <- DESeq(dds)
 
-##ensure your data is a good fit for the DESeq2 model
+## ensure your data is a good fit for the DESeq2 model
 plotDispEsts(dds)
 pdf(file.path(OUTDIR, "Dispersion_estimates.pdf"), width = 7, height = 6)
 DESeq2::plotDispEsts(dds)
 dev.off()
 table(S4Vectors::mcols(dds)$betaConv, useNA = "ifany") # back TRUE means a good fit
 
-## check the rlog-transformed counts quality
+### check the rlog-transformed counts quality
 normalizedcount_list <- newSeqExpressionSet(as.matrix(rlog_counts),phenoData = anno)
 
-## bar plot by EDAseq
+### bar plot by EDAseq
 pdf(file.path(OUTDIR, "RLE_plot_normalised.pdf"), width = 10, height = 6)
 plotRLE(normalizedcount_list, las = 2, ylab = "Relative Log Expression",
         outline = FALSE, cex.axis = 0.5, col = colors,
         main = "Boxplots", cex.main = 1)
 dev.off()
 
-## PCA plots by PCA tools
+### PCA plots by PCA tools
 anno <- anno[match(colnames(rlog_counts), anno$Sample),]
 lograwcount <- as.matrix(log2(rlog_counts +1))
 
@@ -216,7 +220,7 @@ ggplot2::ggsave(
 )
 print(pca_plot)
 
-## Density plots of raw data, filtered data and rlog-transformed data
+### Density plots of raw data, filtered data and rlog-transformed data
 
 pdf(file.path(OUTDIR, "Expression_density_plots.pdf"), width = 15, height = 5)
 
@@ -256,7 +260,7 @@ legend("topright", colnames(rawcount), text.col=col, bty="n")
 
 dev.off()
 
-########################## 4. contrast based comparison ##########################
+#### 4. contrast based comparison ####
 
 res_M8188VSwt <- DESeq2::results(dds, contrast = c("Condition", "M8188", "WT"))
 res_G3VSwt <- DESeq2::results(dds, contrast = c("Condition", "G3", "WT"))
@@ -277,9 +281,10 @@ DE_G3VSwt <- as.data.frame(res_G3VSwt) %>%
         TRUE ~ "NotSig"
     ))
 
-########################## 5. calculate TPM ##########################
+#### 5. calculate TPM ####
 
 ## calculate TPMs
+
 normalized_counts <- DESeq2::counts(dds, normalized = TRUE)  ## Extract normalized counts on the count scale for TPM calculation
 geneLengths <- counts[, c("Geneid", "Length")]
 geneLengths <- geneLengths[match(rownames(normalized_counts), geneLengths$Geneid),, drop = FALSE]
@@ -291,9 +296,10 @@ tpm <- function(counts, lengths) {
 
 tpms <- apply(normalized_counts, 2, function(x) tpm(x, geneLengths$Length))
 
-########################## 6. concatenate DE and TPMs tables ##########################
+#### 6. concatenate DE and TPMs tables ####
 
 ####### function of merge multiple data frames by rownames
+
 multimerge <- function (mylist) {
   ## mimics a recursive merge or full outer join
  
@@ -344,144 +350,3 @@ DEexpr_tab <- DEexpr_tab %>%
     unique()
 
 write.csv(DEexpr_tab,file.path(OUTDIR, "H9_DESeq2_TPM_results.csv"),row.names = FALSE,na = "NA")
-
-#### Plot ####
-
-### correlation plot
-library(corrplot)
-DEexpr_tab <- read.csv("/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/NormalDE/H9_DESeq2_TPM_results.csv",row.names = 1,check.names = FALSE)
-sample_cols <- c("N1", "N2", "81", "88", "G3A", "G3B")
-logMat_exp <- log2(as.matrix(DEexpr_tab[, sample_cols, drop = FALSE]) + 1)
-pdf(file.path(OUTDIR, "correlation_plot.pdf"), width = 10, height = 8)
-corrplot(cor(logMat_exp))
-dev.off()
-
-# bubble plot
-
-DEexpr_tab$GeneName <- DEexpr_tab$GeneSymbol
-DEexpr_tab["ENSG00000258702", "GeneName"] <- "ENSG00000258702"
-
-selected_genes_M8188 <- c("GRIN3A")
-
-selected_tpm_M8188 <- DEexpr_tab[
-    DEexpr_tab$GeneName %in% selected_genes_M8188,
-    c("GeneName", "N1", "N2", "81", "88")
-] %>%
-    tidyr::gather(key = "Sample", value = "TPM", -GeneName) %>%
-    dplyr::left_join(anno[, c("Sample", "Condition")], by = "Sample") %>%
-    dplyr::group_by(Condition, GeneName) %>%
-    dplyr::summarise_at(dplyr::vars(TPM), list(Mean_TPM = mean))
-
-selected_genes_G3 <- c(
-    "GBA1", "H19", "IFI27L1", "TTYH1", "PCDHB5",
-    "CUTA", "NAPRT", "PTP4A3", "ENSG00000258702"
-)
-
-selected_tpm_G3 <- DEexpr_tab[
-    DEexpr_tab$GeneName %in% selected_genes_G3,
-    c("GeneName", "N1", "N2", "G3A", "G3B")
-] %>%
-    tidyr::gather(key = "Sample", value = "TPM", -GeneName) %>%
-    dplyr::left_join(anno[, c("Sample", "Condition")], by = "Sample") %>%
-    dplyr::group_by(Condition, GeneName) %>%
-    dplyr::summarise_at(dplyr::vars(TPM), list(Mean_TPM = mean))
-
-p_M8188 <- ggplot(selected_tpm_M8188) +
-    geom_point(aes(x = Condition, y = Mean_TPM,
-                   color = GeneName, size = Mean_TPM)) +
-    labs(title = "M8188 vs WT", x = "Condition", y = "Mean TPM") +
-    theme_bw()
-
-p_G3 <- ggplot(selected_tpm_G3) +
-    geom_point(aes(x = Condition, y = Mean_TPM,
-                   color = GeneName, size = Mean_TPM)) +
-    labs(title = "G3 vs WT", x = "Condition", y = "Mean TPM") +
-    theme_bw()
-
-p_bubble <- patchwork::wrap_plots(p_M8188, p_G3, ncol = 2)
-
-ggsave(file.path(OUTDIR, "bubble_plot.pdf"),
-       plot = p_bubble, width = 12, height = 6)
-
-#### Heatmap for all samples ####
-
-heatmap_dat <- subset(
-    DEexpr_tab,
-    M8188vsWT_Sig %in% c("Up", "Down") |
-        G3vsWT_Sig %in% c("Up", "Down")
-)
-
-logMat_exp <- log2(as.matrix(heatmap_dat[, sample_cols, drop = FALSE]) + 1)
-heat_colors <- colorRampPalette(c("navy", "white", "firebrick3"))(50)
-annotation_col <- anno[sample_cols, "Condition", drop = FALSE]
-
-pheatmap::pheatmap(
-    logMat_exp,
-    labels_row = heatmap_dat$GeneName,
-    scale = "row",
-    border_color = NA,
-    cluster_cols = FALSE,
-    cluster_rows = TRUE,
-    treeheight_col = 0,
-    main = paste("All samples:", nrow(logMat_exp), "DE genes"),
-    color = heat_colors,
-    annotation_col = annotation_col,
-    filename = file.path(OUTDIR, "all_samples_heatmap.pdf"),
-    width = 8,
-    height = 6
-)
-
-#### Volcano plots ####
-
-volcano_colors <- c(Down = "blue", NotSig = "grey", Up = "red")
-
-volcano_theme <- theme_bw(base_size = 12, base_family = "Times") +
-    theme(
-        legend.position = "right",
-        panel.grid = element_blank(),
-        legend.title = element_blank(),
-        legend.text = element_text(face = "bold", color = "black", size = 8),
-        plot.title = element_text(hjust = 0.5),
-        axis.text = element_text(color = "black", size = 12),
-        axis.title = element_text(face = "bold", color = "black", size = 12)
-    )
-
-volcano_M8188 <- ggplot(DEexpr_tab, aes(
-    x = M8188vsWT_log2FoldChange,
-    y = -log10(M8188vsWT_padj),
-    color = M8188vsWT_Sig
-)) +
-    geom_point(alpha = 0.6, size = 2, na.rm = TRUE) +
-    scale_color_manual(values = volcano_colors) +
-    geom_hline(yintercept = -log10(0.05), linetype = 2, linewidth = 0.6) +
-    geom_vline(xintercept = c(-0.58, 0.58), linetype = 2, linewidth = 0.6) +
-    ggrepel::geom_text_repel(
-        data = subset(DEexpr_tab, M8188vsWT_Sig %in% c("Up", "Down")),
-        aes(label = GeneName), color = "black", family = "Times",
-        size = 3, max.overlaps = Inf, seed = 1, show.legend = FALSE
-    ) +
-    labs(x = "log2 (Fold Change)", y = "-log10 (padj)", title = "M8188 vs WT") +
-    volcano_theme
-
-ggsave(file.path(OUTDIR, "M8188_vs_WT_volcano.pdf"),
-       plot = volcano_M8188, width = 7, height = 6)
-
-volcano_G3 <- ggplot(DEexpr_tab, aes(
-    x = G3vsWT_log2FoldChange,
-    y = -log10(G3vsWT_padj),
-    color = G3vsWT_Sig
-)) +
-    geom_point(alpha = 0.6, size = 2, na.rm = TRUE) +
-    scale_color_manual(values = volcano_colors) +
-    geom_hline(yintercept = -log10(0.05), linetype = 2, linewidth = 0.6) +
-    geom_vline(xintercept = c(-0.58, 0.58), linetype = 2, linewidth = 0.6) +
-    ggrepel::geom_text_repel(
-        data = subset(DEexpr_tab, G3vsWT_Sig %in% c("Up", "Down")),
-        aes(label = GeneName), color = "black", family = "Times",
-        size = 3, max.overlaps = Inf, seed = 1, show.legend = FALSE
-    ) +
-    labs(x = "log2 (Fold Change)", y = "-log10 (padj)", title = "G3 vs WT") +
-    volcano_theme
-
-ggsave(file.path(OUTDIR, "G3_vs_WT_volcano.pdf"),
-       plot = volcano_G3, width = 7, height = 6)
