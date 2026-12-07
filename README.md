@@ -11,6 +11,7 @@
    8) Visualization in IGV
 
 # 2. Differential Analysis script:
-   1) Merge samples if technical replicates exist
-   2) 
+   1) Preprocessing (Merge samples if technical replicates exist)
+   2) Differential analysis
+   3) Visualization
     
