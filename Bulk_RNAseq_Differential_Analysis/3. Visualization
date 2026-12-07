@@ -9,7 +9,7 @@ pdf(file.path(OUTDIR, "correlation_plot.pdf"), width = 10, height = 8)
 corrplot(cor(logMat_exp))
 dev.off()
 
-# bubble plot
+### bubble plot
 
 DEexpr_tab$GeneName <- DEexpr_tab$GeneSymbol
 DEexpr_tab["ENSG00000258702", "GeneName"] <- "ENSG00000258702"
@@ -56,7 +56,7 @@ p_bubble <- patchwork::wrap_plots(p_M8188, p_G3, ncol = 2)
 ggsave(file.path(OUTDIR, "bubble_plot.pdf"),
        plot = p_bubble, width = 12, height = 6)
 
-#### Heatmap for all samples ####
+### Heatmap
 
 heatmap_dat <- subset(
     DEexpr_tab,
@@ -84,7 +84,7 @@ pheatmap::pheatmap(
     height = 6
 )
 
-#### Volcano plots ####
+### Volcano plots
 
 volcano_colors <- c(Down = "blue", NotSig = "grey", Up = "red")
 
