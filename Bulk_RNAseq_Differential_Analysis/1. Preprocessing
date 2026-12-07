@@ -1,4 +1,5 @@
 ############################################## 1. bash script #############################################
+
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -11,7 +12,7 @@ Genome=/mnt/share1/scratch/haodong/genome
 Adapters=/mnt/share1/scratch/haodong/genome/adapters
 dir=/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1
 
-#### Merge technically replicates ####
+#### Merge technical replicates ####
 
 ### 81
 cat "${dir}"/Data/H9SETD1BiN81A_1.fastq.gz "${dir}"/Data/H9SETD1BiN81B_1.fastq.gz > "${dir}"/Data/H9SETD1BiN81_1.fastq.gz
@@ -46,6 +47,8 @@ rm -- "${dir}"/Data/H9WTiN2A_1.fastq.gz
 rm -- "${dir}"/Data/H9WTiN2A_2.fastq.gz
 rm -- "${dir}"/Data/H9WTiN2B_1.fastq.gz
 rm -- "${dir}"/Data/H9WTiN2B_2.fastq.gz
+
+################################done##############################
 
 #### Rename FASTQ files and first QC ####
 
@@ -136,17 +139,23 @@ echo "Alignment and gene quantification is finished"
 
 ################################done##############################
 
+#### Bulk RNA-seq does not need duplicates ####
 # Why do we not remove duplicates?
 # For conventional bulk RNA-seq without UMIs, reads from distinct RNA molecules
 # can share the same mapping coordinates, especially for highly expressed genes.
 # Coordinate-based deduplication cannot reliably distinguish these reads from
 # PCR duplicates and may underestimate gene expression.
 
+################################done##############################
+
 #####################################################2.R script #####################################################
+
 #### organising the output from featurecount results ####
+
 DIR <- "/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/No_downsample_RNA/Quantification"
 
 #### Read featureCounts ####
+
 counts <- read.delim(
   file.path(DIR, "featureCounts.countTable.txt"),
   comment.char = "#",
@@ -155,15 +164,18 @@ counts <- read.delim(
 )
 
 #### Remove Start, End, and Strand; retain Geneid, Chr, Length and counts ####
+
 counts <- counts[, -c(3:5)]
 
 #### Simplify sample column names ####
+
 colnames(counts)[-(1:3)] <- sub(
   "\\.bam$", "",
   basename(colnames(counts)[-(1:3)])
 )
 
 #### Save simplified count table ####
+
 write.table(
   counts,
   file.path(DIR, "Merged_samples_EN00012678_1_samples.txt"),
@@ -172,11 +184,14 @@ write.table(
   row.names = FALSE
 )
 
-#####count table of Annotation
+################################done##############################
+
+#### Annotation ####
 
 library(biomaRt)
 
 #### Input and output ####
+
 cache_file <- "/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/No_downsample_RNA/Annotation/cache.genes.table"
 counts <- read.delim(
     "/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/No_downsample_RNA/Quantification/Merged_samples_EN00012678_1_samples.txt",
@@ -185,6 +200,7 @@ counts <- read.delim(
 ensembl_ids <- counts$Geneid
 
 #### Retrieve annotation from Ensembl on every run ####
+
 message("Retrieving genes table from Ensembl...")
 mart <- biomaRt::useMart("ensembl", host = "https://jun2026.archive.ensembl.org")
 mart@host <- "https://jun2026.archive.ensembl.org/biomart/martservice?redirect=no"
@@ -197,6 +213,7 @@ genes.table <- biomaRt::getBM(
 save(genes.table, file = cache_file)
 
 #### Annotate counts and save ####
+
 genes <- genes.table
 colnames(genes) <- c("Geneid", "GeneSymbol")
 
@@ -211,3 +228,4 @@ write.table(
 
 message("Gene annotation is finished.")
 
+################################done##############################
