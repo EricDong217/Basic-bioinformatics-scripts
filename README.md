@@ -12,8 +12,7 @@
 
 # 2. Differential Analysis script:
    1) Preprocessing
-      1 Environment setup
-      2  
+      1 Environment setup  
    3) Differential analysis
    4) Visualization
     
