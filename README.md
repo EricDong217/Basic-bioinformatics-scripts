@@ -1,6 +1,6 @@
 # There are several basic bioinformatics scripts for reference
 
-## 1. CUT&RUN Analysis script
+## CUT&RUN Analysis script
 
 1. Environment setup and name maps
 2. Rename FASTQ files and first QC
@@ -11,9 +11,9 @@
 7. Consensus peaks for downstream analysis
 8. Visualization in IGV
 
-## 2. Differential Analysis script
+## Differential Analysis script
 
-### 2.1 Preprocessing
+### 1 Preprocessing
 
 1. Environment setup
 2. Merge technical replicates
@@ -23,7 +23,7 @@
 6. Organising gene quantification
 7. Annotation
 
-### 2.2 Differential analysis
+### 2 Differential analysis
 
 1. Environment setup
 2. Load raw counts matrix and quality check
@@ -34,7 +34,7 @@
 7. Calculate TPM
 8. Concatenate DE and TPM tables
 
-### 2.3 Visualization
+### 3 Visualization
 
 1. Correlation plot
 2. Bubble plot
