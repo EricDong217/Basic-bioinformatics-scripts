@@ -16,7 +16,7 @@ library(RColorBrewer)
 library(EDASeq)
 library(edgeR)
 
-#### Environment setting ####
+#### Environment setup ####
 
 counts <- read.delim("/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/No_downsample_RNA/Annotation/featureCounts.countTable.annotated.tsv", check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = "NA")
 OUTDIR <- "/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/NormalDE"
@@ -28,7 +28,7 @@ samples <- data.frame(
   stringsAsFactors = FALSE
 )
 
-#### 1. Load the raw count matrix ####
+#### Load the raw count matrix ####
 
 sample_order <- c("N1", "N2", #WT
                   "81", "88",  #frameshift mutation
