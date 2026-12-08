@@ -19,6 +19,18 @@
       5> Alignment and gene quantification;
       6> Organising gene quantification;
       7> Annotation.
-   3) Differential analysis
-   4) Visualization
+   2) Differential analysis:
+      1> Environment setup;
+      2> Load raw counts matrix and quality check;
+      3> Filter counts and quality check;
+      4> Create DESeq2 datasets and quality check;
+      5> Density plots of raw counts, filtered counts, and rlog-transformed counts;
+      6> Contrast based comparison;
+      7> Calculate TPM;
+      8> Concatenate DE and TPM tables.
+   3) Visualization:
+      1> Correlation plot;
+      2> Bubble plot;
+      3> Heatmap plot;
+      4> Volcano plot.   
     
