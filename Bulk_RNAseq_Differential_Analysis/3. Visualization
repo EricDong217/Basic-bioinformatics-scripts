@@ -1,8 +1,7 @@
 ##################################################### 1.R script #####################################################
 
-#### Plot ####
+#### Correlation plot ####
 
-### correlation plot
 library(corrplot)
 DEexpr_tab <- read.csv("/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1/NormalDE/H9_DESeq2_TPM_results.csv",row.names = 1,check.names = FALSE)
 sample_cols <- c("N1", "N2", "81", "88", "G3A", "G3B")
@@ -11,7 +10,9 @@ pdf(file.path(OUTDIR, "correlation_plot.pdf"), width = 10, height = 8)
 corrplot(cor(logMat_exp))
 dev.off()
 
-### bubble plot
+################################done##############################
+
+#### Bubble plot ####
 
 DEexpr_tab$GeneName <- DEexpr_tab$GeneSymbol
 DEexpr_tab["ENSG00000258702", "GeneName"] <- "ENSG00000258702"
@@ -58,7 +59,9 @@ p_bubble <- patchwork::wrap_plots(p_M8188, p_G3, ncol = 2)
 ggsave(file.path(OUTDIR, "bubble_plot.pdf"),
        plot = p_bubble, width = 12, height = 6)
 
-### Heatmap
+################################done##############################
+
+#### Heatmap plot ####
 
 heatmap_dat <- subset(
     DEexpr_tab,
@@ -86,7 +89,9 @@ pheatmap::pheatmap(
     height = 6
 )
 
-### Volcano plots
+################################done##############################
+
+#### Volcano plot ####
 
 volcano_colors <- c(Down = "blue", NotSig = "grey", Up = "red")
 
@@ -140,3 +145,5 @@ volcano_G3 <- ggplot(DEexpr_tab, aes(
 
 ggsave(file.path(OUTDIR, "G3_vs_WT_volcano.pdf"),
        plot = volcano_G3, width = 7, height = 6)
+
+################################done##############################
