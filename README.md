@@ -11,7 +11,7 @@
    8) Visualization in IGV
 
 # 2. Differential Analysis script:
-   1) Preprocessing
+   1) Preprocessing:
       1> Environment setup
       2> Merge technical replicates
       
