@@ -57,3 +57,10 @@
 12. Keep pass SNP
 13. Retain complete genotypes, excluding fully or partially missing GT
 14. Add dbSNP rs IDs to high-quality variants
+
+## Vireo Bulk Analysis
+
+1. Generate donors reference
+2. CellSNP
+3. Annotation
+4. Vireobulk
