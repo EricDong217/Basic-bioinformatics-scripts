@@ -64,3 +64,4 @@
 2. CellSNP
 3. Annotation
 4. Vireobulk
+5. Seperate different donors proportions
