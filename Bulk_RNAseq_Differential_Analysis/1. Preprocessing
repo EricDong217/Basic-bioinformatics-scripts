@@ -12,6 +12,8 @@ Genome=/mnt/share1/scratch/haodong/genome
 Adapters=/mnt/share1/scratch/haodong/genome/adapters
 dir=/mnt/share1/scratch/haodong/Project/Merge_EN00012678_1/EN00012678_1
 
+################################done##############################
+
 #### Merge technical replicates ####
 
 ### 81
