@@ -4,6 +4,7 @@
 set -euo pipefail
 
 #### Environment setting ####
+
 eval "$(pixi shell-hook --shell bash --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base/pixi.toml)"
 BASE="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis"
 ANNOVAR="/mnt/share1/scratch/haodong/software/annovar"
@@ -13,7 +14,10 @@ OUTDIR="${BASE}/data/Downsample_EN00012678_1_annotation"
 
 mkdir -p "${OUTDIR}"
 
+################################done##############################
+
 #### Annotate each sample's pileup SNPs ####
+
 for VCF in "${INPUT_DIR}"/*/cellSNP.base.vcf.gz; do
     Name=$(basename "$(dirname "${VCF}")")
     mkdir -p "${OUTDIR}/${Name}"
@@ -38,3 +42,5 @@ for VCF in "${INPUT_DIR}"/*/cellSNP.base.vcf.gz; do
 done
 
 echo "All downsample RNA-seq SNP annotations are finished"
+
+################################done##############################
