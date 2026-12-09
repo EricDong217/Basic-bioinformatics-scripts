@@ -13,7 +13,10 @@ DONOR_VCF="${BASE}/data/H9_WTC11_Donors_reference/H9_WTC11.donor.vcf.gz"
 OUTDIR="${BASE}/data/Downsample_EN00012678_1_vireobulk"
 mkdir -p "${OUTDIR}"
 
+################################done##############################
+
 #### Step 1: Estimate overall donor contributions ####
+
 for VCF in "${INPUT_DIR}"/*/cellSNP.base.vcf.gz; do
     Name=$(basename "$(dirname "${VCF}")")
     mkdir -p "${OUTDIR}/${Name}/bulk"
@@ -37,6 +40,8 @@ done
 
 echo "All overall donor contribution analyses are finished"
 
+################################done##############################
+
 #### Step 2: Run gene-level analysis ####
 
 for VCF in "${INPUT_DIR}"/*/cellSNP.base.vcf.gz; do
@@ -57,3 +62,5 @@ for VCF in "${INPUT_DIR}"/*/cellSNP.base.vcf.gz; do
 done
 
 echo "All downsample RNA-seq Vireobulk analyses are finished"
+
+################################done##############################
