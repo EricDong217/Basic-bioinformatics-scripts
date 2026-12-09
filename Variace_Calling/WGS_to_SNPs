@@ -139,7 +139,7 @@ echo "The VCF genotyping is finished"
 
 ################################done##############################
 
-#### Assess SNP quality before filtering ####
+#### Retain SNP ####
 
 ### Retain SNP
 
