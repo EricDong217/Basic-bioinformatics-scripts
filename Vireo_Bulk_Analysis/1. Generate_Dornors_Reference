@@ -11,6 +11,8 @@ REF="/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/Homo_sapiens_as
 OUTDIR="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9_WTC11_Donors_reference"
 mkdir -p "${OUTDIR}/tmp" "${OUTDIR}/shared"
 
+################################done##############################
+
 #### Preprocess donor variants ####
 
 ### Only keep bialleles and SNP
@@ -80,3 +82,6 @@ echo "Preprocessing is finished"
 ## bcftools view -H "$vcf" | wc -l | less
 ### Check chrom, position, rs ID, REF/ALT alleles, FILTER, and each donor's sample name, GT, DP, and GQ (H9 followed by WTC11).
 ## bcftools query -f '%CHROM\t%POS\t%ID\t%REF\t%ALT\t%FILTER[\t%SAMPLE\t%GT\t%DP\t%GQ]\n' "$vcf" | less -S
+
+################################done##############################
+
