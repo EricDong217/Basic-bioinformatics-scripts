@@ -4,6 +4,7 @@
 set -euo pipefail
 
 #### Environment setting ####
+
 eval "$(pixi shell-hook --shell bash --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base/pixi.toml)"
 
 BAMDIR="/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample/Align_hg38"
@@ -12,7 +13,10 @@ REF_FAI="/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/Homo_sapien
 OUTDIR="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_pileup"
 mkdir -p "${OUTDIR}"
 
+################################done##############################
+
 #### Count SNP alleles in each bulk RNA-seq sample ####
+
 for Sample in "${BAMDIR}"/*.bam; do
     Name=$(basename "${Sample}" .bam)
     echo "${Name}"
@@ -42,6 +46,8 @@ done
 
 echo "All RNA-seq SNP pileups are finished"
 
+################################done##############################
+
 #### Check the results ####
 ## vcf="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_pileup/H9SETD1BiN81A/cellSNP.base.vcf.gz"
 ### Check SNPS records
@@ -52,3 +58,5 @@ echo "All RNA-seq SNP pileups are finished"
 ## bcftools view -H "$vcf" | wc -l | less
 ### Check chromosome, position, ID, REF/ALT alleles, FILTER, and INFO-level AD, DP, OTH
 ## bcftools query -f '%CHROM\t%POS\t%ID\t%REF\t%ALT\t%FILTER\t%INFO/AD\t%INFO/DP\t%INFO/OTH\n' "$vcf" | less -S
+
+################################done##############################
