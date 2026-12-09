@@ -10,6 +10,8 @@ eval "$(pixi shell-hook --manifest-path /mnt/share1/scratch/haodong/software/pix
 INPUT_DIR=/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA/Data
 dir=/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample
 
+################################done##############################
+
 #### Downsample paired raw FASTQ files ####
 
 READ_PAIRS=29464627 # Total reads：58,929,254 # This parameter is determined by the sample with the lowest number of raw paired-end FASTQ reads.
@@ -30,6 +32,10 @@ done
 
 echo "Downsampling is finished"
 
+################################done##############################
+
 # Check downsample counts
 # gzip -dc /mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample/Data/H9SETD1BiN81A_R1.fastq.gz \
 #     | awk 'END {print NR/4}'
+
+################################done##############################
