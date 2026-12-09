@@ -1,0 +1,66 @@
+props <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/H9_gene_proportions_merged.csv", check.names = FALSE, stringsAsFactors = FALSE)
+counts <- read.delim("/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample/Annotation/featureCounts.countTable.annotated.tsv", check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = "NA")
+OUTDIR <- "/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/H9_estimated_counts_DESeq2"
+
+
+samples <- data.frame(
+  Sample = c("H9_81A", "H9_81B", "H9_88A", "H9_88B", "H9_G3A", "H9_G3B",
+             "H9_N1A", "H9_N1B", "H9_N2A", "H9_N2B"),
+  BAM = c("H9SETD1BiN81A", "H9SETD1BiN81B", "H9SETD1BiN88A", "H9SETD1BiN88B",
+          "H9SETD1BiNG3A", "H9SETD1BiNG3B", "H9WTiN1A", "H9WTiN1B", "H9WTiN2A", "H9WTiN2B"),
+  Group = c("M81", "M81", "M88", "M88", "G3", "G3", "WT", "WT", "WT", "WT"),
+  stringsAsFactors = FALSE
+)
+
+#### fill gene NA proportion using bulk proportion ####
+for (i in seq_len(nrow(samples))) {
+    sample <- samples$Sample[i]
+    bam <- samples$BAM[i]
+
+    bulk <- read.csv(file.path(
+        "/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk",
+        bam, "bulk",
+        paste0(bam, "_demutiplxing_propotion_output.csv")
+    ))
+
+    h9 <- bulk$propotion[bulk$samples == "H9_VCF"]
+    props[[sample]][is.na(props[[sample]])] <- h9
+}
+
+#### Match proportions to counts by gene symbol ####
+props <- props[!grepl("[,;]", props$Gene), , drop = FALSE]
+matched <- merge(
+    props, counts,
+    by.x = "Gene", by.y = "GeneSymbol",
+    all.x = TRUE, sort = FALSE
+)
+
+total <- as.matrix(matched[, samples$BAM, drop = FALSE])
+proportion <- as.matrix(matched[, samples$Sample, drop = FALSE])
+storage.mode(total) <- "double"
+storage.mode(proportion) <- "double"
+rownames(total) <- rownames(proportion) <- matched$Geneid
+colnames(total) <- colnames(proportion) <- samples$Sample
+
+#### Multiply proportion and total count to get partal gene count ####
+estimated <- total * proportion
+write.csv(
+    data.frame(Geneid = matched$Geneid, GeneSymbol = matched$Gene,
+               total, check.names = FALSE, row.names = NULL),
+    file.path(OUTDIR, "matched_mixed_total_counts.csv"),
+    row.names = FALSE, na = "NA"
+)
+
+write.csv(
+    data.frame(Geneid = matched$Geneid, GeneSymbol = matched$Gene,
+               proportion, check.names = FALSE, row.names = NULL),
+    file.path(OUTDIR, "matched_H9_proportions.csv"),
+    row.names = FALSE, na = "NA"
+)
+
+write.csv(
+    data.frame(Geneid = matched$Geneid, GeneSymbol = matched$Gene,
+               estimated, check.names = FALSE, row.names = NULL),
+    file.path(OUTDIR, "H9_estimated_counts.csv"),
+    row.names = FALSE, na = "NA"
+)
