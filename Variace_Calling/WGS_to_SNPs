@@ -19,6 +19,8 @@ TMPDIR="${DIR}/VCF/tmp"
 mkdir -p "${TMPDIR}" "${DIR}/VCF/Detection" "${DIR}/VCF/VQSR" "${DIR}/VCF/BQSR"
 export TMPDIR
 
+################################done##############################
+
 #### First QC ####
 
 mkdir -p "${DIR}/VCF/QC/QC1/fastqc" "${DIR}/VCF/QC/QC1/multiqc"
