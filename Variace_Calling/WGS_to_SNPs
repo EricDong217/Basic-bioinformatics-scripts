@@ -27,6 +27,8 @@ multiqc "${DIR}/VCF/QC/QC1/fastqc" --outdir "${DIR}/VCF/QC/QC1/multiqc" --filena
 
 echo "The first QC is finished"
 
+################################done##############################
+
 #### Merge FASTQ runs, keeping the same run order for both mates ####
 
 ### Run the complete pipeline from FASTQ input
@@ -44,6 +46,8 @@ cat "${DIR}/fastq/SRR1091088_2.fastq.gz" \
     > "${DIR}/VCF/Merge/FASTQ/H9_R2.merged.fastq.gz"
 
 echo "The FASTQ merge is finished"
+
+################################done##############################
 
 #### Align and sort the merged FASTQ pair ####
 
@@ -64,6 +68,8 @@ samtools stats -@ 8 "${DIR}/VCF/Alignment/H9.merged.sorted.bam" \
 
 echo "The alignment and sort are finished"
 
+################################done##############################
+
 #### Remove duplicate reads from the merged, sorted alignment ####
 
 mkdir -p "${DIR}/VCF/Merge"
@@ -78,6 +84,8 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" MarkDuplicates \
 samtools index -@ 8 "${DIR}/VCF/Merge/H9.dedup.bam"
 
 echo "Duplicate removal and BAM indexing are finished"
+
+################################done##############################
 
 #### Recalibrate base quality using BQSR ####
 
@@ -101,6 +109,8 @@ samtools index -@ 8 "${DIR}/VCF/BQSR/H9.recal.bam"
 
 echo "The BQSR application is finished"
 
+################################done##############################
+
 #### Generate gVCF with reference confidence information ####
 
 gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" HaplotypeCaller \
@@ -113,6 +123,8 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" HaplotypeCaller \
 
 echo "The gVCF generation is finished"
 
+################################done##############################
+
 #### Genotype gVCF to generate a standard variant VCF ####
 
 gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" GenotypeGVCFs \
@@ -122,6 +134,8 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" GenotypeGVCFs \
     --tmp-dir "${TMPDIR}"
 
 echo "The VCF genotyping is finished"
+
+################################done##############################
 
 #### Assess SNP quality before filtering ####
 
@@ -134,19 +148,7 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" SelectVariants \
 
 echo "Retaining SNP is finished"
 
-### Export SNP-QC index
-
-# gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" VariantsToTable \
-#     -V "${DIR}/VCF/Detection/H9.snps.vcf.gz" \
-#     -F CHROM -F POS -F QUAL -F QD -F FS -F SOR -F MQ \
-#     -F MQRankSum -F ReadPosRankSum \
-#     -GF DP -GF GQ --error-if-missing-data false \
-#     -O "${SNP_QC_DIR}/H9.snp_metrics.tsv"
-
-# python3 "/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9WGS/VCF/summarize_snp_qc.py" \
-#    "${SNP_QC_DIR}/H9.snp_metrics.tsv" "${SNP_QC_DIR}"
-
-# echo "SNP quality assessment complete"
+################################done##############################
 
 #### Detection of SNP quality using VQSR ####
 
@@ -191,6 +193,8 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" ApplyVQSR \
 
 echo "SNP VQSR application is finished"
 
+################################done##############################
+
 #### Add sample genotype quality tags ####
 
 gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" VariantFiltration \
@@ -204,7 +208,9 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" VariantFiltration \
 
 echo "Adding sample genotype quality tags is finished"
 
-### Keep pass SNP ####
+################################done##############################
+
+#### Keep pass SNP ####
 
 gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" SelectVariants \
     -R "${REF}" -V "${DIR}/VCF/Detection/H9.snps.tagged.vcf.gz" \
@@ -214,6 +220,8 @@ gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" SelectVariants \
     -O "${DIR}/VCF/Detection/H9.snps.PASS.vcf.gz" --tmp-dir "${TMPDIR}"
 
 echo "Keeping pass is finished"
+
+################################done##############################
 
 #### Retain complete genotypes, excluding fully or partially missing GT ####
 
@@ -226,7 +234,10 @@ bcftools index --force --tbi "${DIR}/VCF/Detection/H9.snps.high_quality.vcf.gz"
 
 echo "SNP VQSR and genotype filtering complete: ${DIR}/VCF/Detection/H9.snps.high_quality.vcf.gz"
 
+################################done##############################
+
 #### Add dbSNP rs IDs to high-quality variants ####
+
 ### Unmatched variants keep their original ID, including missing IDs (.)
 
 bcftools annotate \
@@ -238,6 +249,8 @@ bcftools annotate \
 bcftools index --force --tbi "${DIR}/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
 
 echo "H9 rs ID annotation complete: ${DIR}/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
+
+################################done##############################
 
 #### Check the results ####
 ## vcf="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9WGS/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
