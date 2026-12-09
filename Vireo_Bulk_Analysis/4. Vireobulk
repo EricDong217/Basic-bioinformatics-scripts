@@ -1,9 +1,10 @@
-
+############################################## 1. bash script #############################################
 
 #!/usr/bin/env bash
 set -euo pipefail
 
 #### Environment setting ####
+
 eval "$(pixi shell-hook --shell bash --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base/pixi.toml)"
 BASE="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis"
 INPUT_DIR="${BASE}/data/Downsample_EN00012678_1_pileup"
