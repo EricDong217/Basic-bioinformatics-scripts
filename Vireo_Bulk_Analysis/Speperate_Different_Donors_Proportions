@@ -15,6 +15,8 @@ WTN1B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/d
 WTN2A_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9WTiN2A/gene/H9WTiN2A_demutiplxing_result_output.csv", check.names = FALSE)
 WTN2B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9WTiN2B/gene/H9WTiN2B_demutiplxing_result_output.csv", check.names = FALSE)
 
+################################done##############################
+
 #### Extract first Gene and H9 Proportions colnums and rename ####
 
 N81A <- N81A_raw[, 1:2]; colnames(N81A) <- c("Gene", "H9_81A")
@@ -42,6 +44,8 @@ H9merged <- merge(merged, WTN2B, by = "Gene", all = TRUE)
 
 write.csv(H9merged,"/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/H9_gene_proportions_merged.csv",row.names = FALSE,na = "NA")
 
+################################done##############################
+
 #### Extract Gene and WTC11 proportions, then rename ####
 
 N81A <- N81A_raw[, c(1, 3)]; colnames(N81A) <- c("Gene", "WTC11_81A")
@@ -68,3 +72,5 @@ merged <- merge(merged, WTN2A, by = "Gene", all = TRUE)
 WTC11merged <- merge(merged, WTN2B, by = "Gene", all = TRUE)
 
 write.csv(WTC11merged,"/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/WTC11_gene_proportions_merged.csv",row.names = FALSE,na = "NA")
+
+################################done##############################
