@@ -1,0 +1,65 @@
+
+
+#!/usr/bin/env Rscript
+
+#### Environment setting ####
+N81A_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9SETD1BiN81A/gene/H9SETD1BiN81A_demutiplxing_result_output.csv", check.names = FALSE)
+N81B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9SETD1BiN81B/gene/H9SETD1BiN81B_demutiplxing_result_output.csv", check.names = FALSE)
+N88A_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9SETD1BiN88A/gene/H9SETD1BiN88A_demutiplxing_result_output.csv", check.names = FALSE)
+N88B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9SETD1BiN88B/gene/H9SETD1BiN88B_demutiplxing_result_output.csv", check.names = FALSE)
+NG3A_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9SETD1BiNG3A/gene/H9SETD1BiNG3A_demutiplxing_result_output.csv", check.names = FALSE)
+NG3B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9SETD1BiNG3B/gene/H9SETD1BiNG3B_demutiplxing_result_output.csv", check.names = FALSE)
+WTN1A_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9WTiN1A/gene/H9WTiN1A_demutiplxing_result_output.csv", check.names = FALSE)
+WTN1B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9WTiN1B/gene/H9WTiN1B_demutiplxing_result_output.csv", check.names = FALSE)
+WTN2A_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9WTiN2A/gene/H9WTiN2A_demutiplxing_result_output.csv", check.names = FALSE)
+WTN2B_raw <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_EN00012678_1_vireobulk/H9WTiN2B/gene/H9WTiN2B_demutiplxing_result_output.csv", check.names = FALSE)
+
+#### Extract first Gene and H9 Proportions colnums and rename ####
+N81A <- N81A_raw[, 1:2]; colnames(N81A) <- c("Gene", "H9_81A")
+N81B <- N81B_raw[, 1:2]; colnames(N81B) <- c("Gene", "H9_81B")
+N88A <- N88A_raw[, 1:2]; colnames(N88A) <- c("Gene", "H9_88A")
+N88B <- N88B_raw[, 1:2]; colnames(N88B) <- c("Gene", "H9_88B")
+NG3A <- NG3A_raw[, 1:2]; colnames(NG3A) <- c("Gene", "H9_G3A")
+NG3B <- NG3B_raw[, 1:2]; colnames(NG3B) <- c("Gene", "H9_G3B")
+WTN1A <- WTN1A_raw[, 1:2]; colnames(WTN1A) <- c("Gene", "H9_N1A")
+WTN1B <- WTN1B_raw[, 1:2]; colnames(WTN1B) <- c("Gene", "H9_N1B")
+WTN2A <- WTN2A_raw[, 1:2]; colnames(WTN2A) <- c("Gene", "H9_N2A")
+WTN2B <- WTN2B_raw[, 1:2]; colnames(WTN2B) <- c("Gene", "H9_N2B")
+
+#### Merge according to Gene ####
+merged <- merge(N81A, N81B, by = "Gene", all = TRUE)
+merged <- merge(merged, N88A, by = "Gene", all = TRUE)
+merged <- merge(merged, N88B, by = "Gene", all = TRUE)
+merged <- merge(merged, NG3A, by = "Gene", all = TRUE)
+merged <- merge(merged, NG3B, by = "Gene", all = TRUE)
+merged <- merge(merged, WTN1A, by = "Gene", all = TRUE)
+merged <- merge(merged, WTN1B, by = "Gene", all = TRUE)
+merged <- merge(merged, WTN2A, by = "Gene", all = TRUE)
+H9merged <- merge(merged, WTN2B, by = "Gene", all = TRUE)
+
+write.csv(H9merged,"/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/H9_gene_proportions_merged.csv",row.names = FALSE,na = "NA")
+
+#### Extract Gene and WTC11 proportions, then rename ####
+N81A <- N81A_raw[, c(1, 3)]; colnames(N81A) <- c("Gene", "WTC11_81A")
+N81B <- N81B_raw[, c(1, 3)]; colnames(N81B) <- c("Gene", "WTC11_81B")
+N88A <- N88A_raw[, c(1, 3)]; colnames(N88A) <- c("Gene", "WTC11_88A")
+N88B <- N88B_raw[, c(1, 3)]; colnames(N88B) <- c("Gene", "WTC11_88B")
+NG3A <- NG3A_raw[, c(1, 3)]; colnames(NG3A) <- c("Gene", "WTC11_G3A")
+NG3B <- NG3B_raw[, c(1, 3)]; colnames(NG3B) <- c("Gene", "WTC11_G3B")
+WTN1A <- WTN1A_raw[, c(1, 3)]; colnames(WTN1A) <- c("Gene", "WTC11_N1A")
+WTN1B <- WTN1B_raw[, c(1, 3)]; colnames(WTN1B) <- c("Gene", "WTC11_N1B")
+WTN2A <- WTN2A_raw[, c(1, 3)]; colnames(WTN2A) <- c("Gene", "WTC11_N2A")
+WTN2B <- WTN2B_raw[, c(1, 3)]; colnames(WTN2B) <- c("Gene", "WTC11_N2B")
+
+#### Merge according to Gene ####
+merged <- merge(N81A, N81B, by = "Gene", all = TRUE)
+merged <- merge(merged, N88A, by = "Gene", all = TRUE)
+merged <- merge(merged, N88B, by = "Gene", all = TRUE)
+merged <- merge(merged, NG3A, by = "Gene", all = TRUE)
+merged <- merge(merged, NG3B, by = "Gene", all = TRUE)
+merged <- merge(merged, WTN1A, by = "Gene", all = TRUE)
+merged <- merge(merged, WTN1B, by = "Gene", all = TRUE)
+merged <- merge(merged, WTN2A, by = "Gene", all = TRUE)
+WTC11merged <- merge(merged, WTN2B, by = "Gene", all = TRUE)
+
+write.csv(WTC11merged,"/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/WTC11_gene_proportions_merged.csv",row.names = FALSE,na = "NA")
