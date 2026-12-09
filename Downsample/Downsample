@@ -27,3 +27,7 @@ for sample in "${INPUT_DIR}"/*_R1.fastq.gz; do
 done
 
 echo "Downsampling is finished"
+
+# Check downsample counts
+# gzip -dc /mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample/Data/H9SETD1BiN81A_R1.fastq.gz \
+#     | awk 'END {print NR/4}'
