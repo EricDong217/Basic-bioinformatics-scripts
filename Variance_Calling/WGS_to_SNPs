@@ -265,3 +265,4 @@ echo "H9 rs ID annotation complete: ${DIR}/VCF/Detection/H9.snps.high_quality.rs
 ### Check chromosome, position, rs ID, REF/ALT alleles, FILTER, sample name, GT, DP, and GQ
 ## bcftools query -f '%CHROM\t%POS\t%ID\t%REF\t%ALT\t%FILTER[\t%SAMPLE\t%GT\t%DP\t%GQ]\n' "$vcf" | less -S
 
+################################done##############################
