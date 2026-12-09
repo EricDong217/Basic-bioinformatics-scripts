@@ -1,0 +1,40 @@
+
+
+#!/usr/bin/env bash
+set -euo pipefail
+
+#### Environment setting ####
+eval "$(pixi shell-hook --shell bash --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base/pixi.toml)"
+BASE="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis"
+ANNOVAR="/mnt/share1/scratch/haodong/software/annovar"
+DB="${ANNOVAR}/humandb"
+INPUT_DIR="${BASE}/data/Downsample_EN00012678_1_pileup"
+OUTDIR="${BASE}/data/Downsample_EN00012678_1_annotation"
+
+mkdir -p "${OUTDIR}"
+
+#### Annotate each sample's pileup SNPs ####
+for VCF in "${INPUT_DIR}"/*/cellSNP.base.vcf.gz; do
+    Name=$(basename "$(dirname "${VCF}")")
+    mkdir -p "${OUTDIR}/${Name}"
+    echo "${Name}"
+
+    perl "${ANNOVAR}/convert2annovar.pl" -format vcf4 "${VCF}" \
+        > "${OUTDIR}/${Name}/base.avinput"
+
+    perl "${ANNOVAR}/table_annovar.pl" \
+        "${OUTDIR}/${Name}/base.avinput" "${DB}" \
+        -buildver hg38 \
+        -out "${OUTDIR}/${Name}/annotation" \
+        -protocol refGene,avsnp150 \
+        -operation g,f \
+        -nastring . -csvout -polish -remove
+
+    Rscript "${BASE}/scripts/convert.R" \
+        --annofile "${OUTDIR}/${Name}/annotation.hg38_multianno.csv" \
+        --out "${OUTDIR}/${Name}/vireobulk_annotation.csv"
+    
+    echo "Finished ${Name}"
+done
+
+echo "All downsample RNA-seq SNP annotations are finished"
