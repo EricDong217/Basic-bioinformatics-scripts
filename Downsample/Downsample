@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+#### Environment setup ####
+
+eval "$(pixi shell-hook --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base)"
+
+INPUT_DIR=/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA/Data
+dir=/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample
+
+#### Downsample paired raw FASTQ files ####
+
+READ_PAIRS=29464627 # Total reads：58,929,254 # This parameter is determined by the sample with the lowest number of raw paired-end FASTQ reads.
+SEED=100 # This is a radom seed which make results fixed.
+
+for sample in "${INPUT_DIR}"/*_R1.fastq.gz; do
+    base=$(basename "${sample}" "_R1.fastq.gz")
+    echo "${base}"
+
+    seqtk sample -2 -s"${SEED}" \
+        "${sample}" "${READ_PAIRS}" \
+        | gzip > "${dir}/Data/${base}_R1.fastq.gz"
+
+    seqtk sample -2 -s"${SEED}" \
+        "${INPUT_DIR}/${base}_R2.fastq.gz" "${READ_PAIRS}" \
+        | gzip > "${dir}/Data/${base}_R2.fastq.gz"
+done
+
+echo "Downsampling is finished"
