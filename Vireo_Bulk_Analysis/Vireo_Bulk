@@ -1,9 +1,9 @@
-
+############################################## 1. bash script #############################################
 
 #!/usr/bin/env bash
 set -euo pipefail
 
-#### Environment setting ####
+#### Environment setup ####
 eval "$(pixi shell-hook --shell bash --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base/pixi.toml)"
 H9_VCF="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9WGS/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
 WTC11_VCF="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/WTC11SNP/WTC11.high_quality.rsid.vcf.gz"
