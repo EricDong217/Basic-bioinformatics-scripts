@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+#### Environment setting ####
+
+eval "$(pixi shell-hook --shell bash --manifest-path /mnt/share1/scratch/haodong/software/pixi_env/base/pixi.toml)"
+DIR=/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9WGS
+REF=/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/Homo_sapiens_assembly38.fasta
+DBSNP=/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/dbsnp_146.hg38.vcf.gz
+KNOWN_INDELS=/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz
+HAPMAP=/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/hapmap_3.3.hg38.vcf.gz
+OMNI=/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/1000G_omni2.5.hg38.vcf.gz
+THOUSANDG=/mnt/share1/scratch/haodong/genome/Genome_Index/GATK_bundle/1000G_phase1.snps.high_confidence.hg38.vcf.gz
+TMPDIR="${DIR}/VCF/tmp"
+# SNP_QC_DIR="${DIR}/VCF/QC/SNP_QC"
+
+mkdir -p "${TMPDIR}" "${DIR}/VCF/Detection" "${DIR}/VCF/VQSR" "${DIR}/VCF/BQSR"
+export TMPDIR
+
+#### First QC ####
+
+mkdir -p "${DIR}/VCF/QC/QC1/fastqc" "${DIR}/VCF/QC/QC1/multiqc"
+fastqc --threads 8 --outdir "${DIR}/VCF/QC/QC1/fastqc" "${DIR}"/fastq/*.fastq.gz
+multiqc "${DIR}/VCF/QC/QC1/fastqc" --outdir "${DIR}/VCF/QC/QC1/multiqc" --filename H9.QC1.multiqc_report.html --force
+
+echo "The first QC is finished"
+
+#### Merge FASTQ runs, keeping the same run order for both mates ####
+
+### Run the complete pipeline from FASTQ input
+
+mkdir -p "${DIR}/VCF/Merge/FASTQ"
+
+cat "${DIR}/fastq/SRR1091088_1.fastq.gz" \
+    "${DIR}/fastq/SRR1091091_1.fastq.gz" \
+    "${DIR}/fastq/SRR1091092_1.fastq.gz" \
+    > "${DIR}/VCF/Merge/FASTQ/H9_R1.merged.fastq.gz"
+
+cat "${DIR}/fastq/SRR1091088_2.fastq.gz" \
+    "${DIR}/fastq/SRR1091091_2.fastq.gz" \
+    "${DIR}/fastq/SRR1091092_2.fastq.gz" \
+    > "${DIR}/VCF/Merge/FASTQ/H9_R2.merged.fastq.gz"
+
+echo "The FASTQ merge is finished"
+
+#### Align and sort the merged FASTQ pair ####
+
+mkdir -p "${DIR}/VCF/Alignment"
+
+RG='@RG\tID:H9_merged\tSM:H9\tPL:ILLUMINA\tLB:H9'
+bwa mem -R "${RG}" -t 8 -K 10000000 "${REF}" \
+    "${DIR}/VCF/Merge/FASTQ/H9_R1.merged.fastq.gz" \
+    "${DIR}/VCF/Merge/FASTQ/H9_R2.merged.fastq.gz" \
+    | samtools sort -@ 8 -m 1G -T "${TMPDIR}/H9.merged.sort" \
+        -o "${DIR}/VCF/Alignment/H9.merged.sorted.bam"
+
+samtools flagstat -@ 8 "${DIR}/VCF/Alignment/H9.merged.sorted.bam" \
+    > "${DIR}/VCF/Alignment/H9.flagstat.txt"
+
+samtools stats -@ 8 "${DIR}/VCF/Alignment/H9.merged.sorted.bam" \
+    > "${DIR}/VCF/Alignment/H9.stats.txt"
+
+echo "The alignment and sort are finished"
+
+#### Remove duplicate reads from the merged, sorted alignment ####
+
+mkdir -p "${DIR}/VCF/Merge"
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" MarkDuplicates \
+    -I "${DIR}/VCF/Alignment/H9.merged.sorted.bam" \
+    -O "${DIR}/VCF/Merge/H9.dedup.bam" \
+    -M "${DIR}/VCF/Merge/H9.dedup_metrics.txt" \
+    --REMOVE_DUPLICATES true \
+    --TMP_DIR "${TMPDIR}"
+
+samtools index -@ 8 "${DIR}/VCF/Merge/H9.dedup.bam"
+
+echo "Duplicate removal and BAM indexing are finished"
+
+#### Recalibrate base quality using BQSR ####
+
+### Generate the BQSR recalibration table
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" BaseRecalibrator \
+    -R "${REF}" -I "${DIR}/VCF/Merge/H9.dedup.bam" \
+    --known-sites "${DBSNP}" \
+    --known-sites "${KNOWN_INDELS}" \
+    -O "${DIR}/VCF/BQSR/H9.recal.table" --tmp-dir "${TMPDIR}"
+
+echo "The BQSR recalibration table is generated"
+
+### BQSR application
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" ApplyBQSR \
+    -R "${REF}" -I "${DIR}/VCF/Merge/H9.dedup.bam" \
+    --bqsr-recal-file "${DIR}/VCF/BQSR/H9.recal.table" \
+    -O "${DIR}/VCF/BQSR/H9.recal.bam" --tmp-dir "${TMPDIR}"
+samtools index -@ 8 "${DIR}/VCF/BQSR/H9.recal.bam"
+
+echo "The BQSR application is finished"
+
+#### Generate gVCF with reference confidence information ####
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" HaplotypeCaller \
+    -R "${REF}" \
+    -I "${DIR}/VCF/BQSR/H9.recal.bam" \
+    --native-pair-hmm-threads 8 \
+    -ERC GVCF \
+    -O "${DIR}/VCF/Detection/H9.g.vcf.gz" \
+    --tmp-dir "${TMPDIR}"
+
+echo "The gVCF generation is finished"
+
+#### Genotype gVCF to generate a standard variant VCF ####
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" GenotypeGVCFs \
+    -R "${REF}" \
+    -V "${DIR}/VCF/Detection/H9.g.vcf.gz" \
+    -O "${DIR}/VCF/Detection/H9.vcf.gz" \
+    --tmp-dir "${TMPDIR}"
+
+echo "The VCF genotyping is finished"
+
+#### Assess SNP quality before filtering ####
+
+### Retain SNP
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" SelectVariants \
+    -R "${REF}" -V "${DIR}/VCF/Detection/H9.vcf.gz" \
+    --select-type-to-include SNP \
+    -O "${DIR}/VCF/Detection/H9.snps.vcf.gz" --tmp-dir "${TMPDIR}"
+
+echo "Retaining SNP is finished"
+
+### Export SNP-QC index
+
+# gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" VariantsToTable \
+#     -V "${DIR}/VCF/Detection/H9.snps.vcf.gz" \
+#     -F CHROM -F POS -F QUAL -F QD -F FS -F SOR -F MQ \
+#     -F MQRankSum -F ReadPosRankSum \
+#     -GF DP -GF GQ --error-if-missing-data false \
+#     -O "${SNP_QC_DIR}/H9.snp_metrics.tsv"
+
+# python3 "/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9WGS/VCF/summarize_snp_qc.py" \
+#    "${SNP_QC_DIR}/H9.snp_metrics.tsv" "${SNP_QC_DIR}"
+
+# echo "SNP quality assessment complete"
+
+#### Detection of SNP quality using VQSR ####
+
+### Training SNP VQSR model
+
+## Need to confirm the max iteration number
+## Choosing truth sensitivity according to the "H9.SNP.tranches" 
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" VariantRecalibrator \
+    -R "${REF}" \
+    -V "${DIR}/VCF/Detection/H9.snps.vcf.gz" \
+    --resource:hapmap,known=false,training=true,truth=true,prior=15.0 "${HAPMAP}" \
+    --resource:omni,known=false,training=true,truth=true,prior=12.0 "${OMNI}" \
+    --resource:1000G,known=false,training=true,truth=false,prior=10.0 "${THOUSANDG}" \
+    --resource:dbsnp,known=true,training=false,truth=false,prior=2.0 "${DBSNP}" \
+    -an QD -an MQ -an MQRankSum -an ReadPosRankSum -an FS -an SOR \
+    -mode SNP \
+    --max-gaussians 8 \
+    --max-iterations 500 \
+    --tranche 100.0 --tranche 99.9 --tranche 99.0 --tranche 95.0 --tranche 90.0 \
+    --output-model "${DIR}/VCF/VQSR/H9.SNP.model" \
+    --rscript-file "${DIR}/VCF/VQSR/H9.SNP.plots.R" \
+    --tranches-file "${DIR}/VCF/VQSR/H9.SNP.tranches" \
+    -O "${DIR}/VCF/VQSR/H9.SNP.recal" \
+    --tmp-dir "${TMPDIR}"
+
+echo "The SNP VQSR model is generated"
+
+### Applying SNP VQSR
+
+## Choose the target truth sensitivity; the tranches file supplies its VQSLOD cutoff.
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" ApplyVQSR \
+    -R "${REF}" \
+    -V "${DIR}/VCF/Detection/H9.snps.vcf.gz" \
+    --recal-file "${DIR}/VCF/VQSR/H9.SNP.recal" \
+    --tranches-file "${DIR}/VCF/VQSR/H9.SNP.tranches" \
+    --truth-sensitivity-filter-level 99.0 \
+    -mode SNP \
+    -O "${DIR}/VCF/VQSR/H9.snps.VQSR.vcf.gz" \
+    --tmp-dir "${TMPDIR}"
+
+echo "SNP VQSR application is finished"
+
+#### Add sample genotype quality tags ####
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" VariantFiltration \
+    -R "${REF}" -V "${DIR}/VCF/VQSR/H9.snps.VQSR.vcf.gz" \
+    --genotype-filter-name DP10 --genotype-filter-expression 'g.hasDP() && DP < 10' \
+    --genotype-filter-name GQ30 --genotype-filter-expression 'g.hasGQ() && GQ < 30' \
+    --genotype-filter-name MissingDP --genotype-filter-expression '!g.hasDP()' \
+    --genotype-filter-name MissingGQ --genotype-filter-expression '!g.hasGQ()' \
+    --missing-values-evaluate-as-failing false \
+    -O "${DIR}/VCF/Detection/H9.snps.tagged.vcf.gz" --tmp-dir "${TMPDIR}"
+
+echo "Adding sample genotype quality tags is finished"
+
+### Keep pass SNP ####
+
+gatk --java-options "-Xmx16g -XX:ParallelGCThreads=2" SelectVariants \
+    -R "${REF}" -V "${DIR}/VCF/Detection/H9.snps.tagged.vcf.gz" \
+    --exclude-filtered true \
+    --max-fraction-filtered-genotypes 0.0 \
+    --max-nocall-number 0 \
+    -O "${DIR}/VCF/Detection/H9.snps.PASS.vcf.gz" --tmp-dir "${TMPDIR}"
+
+echo "Keeping pass is finished"
+
+#### Retain complete genotypes, excluding fully or partially missing GT ####
+
+bcftools view \
+    --include 'GT!="mis"' \
+    -Oz -o "${DIR}/VCF/Detection/H9.snps.high_quality.vcf.gz" \
+    "${DIR}/VCF/Detection/H9.snps.PASS.vcf.gz"
+
+bcftools index --force --tbi "${DIR}/VCF/Detection/H9.snps.high_quality.vcf.gz"
+
+echo "SNP VQSR and genotype filtering complete: ${DIR}/VCF/Detection/H9.snps.high_quality.vcf.gz"
+
+#### Add dbSNP rs IDs to high-quality variants ####
+### Unmatched variants keep their original ID, including missing IDs (.)
+
+bcftools annotate \
+    -a "${DBSNP}" \
+    -c +ID \
+    -Oz -o "${DIR}/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz" \
+    "${DIR}/VCF/Detection/H9.snps.high_quality.vcf.gz"
+
+bcftools index --force --tbi "${DIR}/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
+
+echo "H9 rs ID annotation complete: ${DIR}/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
+
+#### Check the results ####
+## vcf="/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/H9WGS/VCF/Detection/H9.snps.high_quality.rsid.vcf.gz"
+### Check SNPS records
+## bcftools view -H "$vcf" | less -S
+### Check SNPS records
+## bcftools view -h "$vcf"
+### Check total SNP counts
+## bcftools view -H "$vcf" | wc -l | less
+### Check chromosome, position, rs ID, REF/ALT alleles, FILTER, sample name, GT, DP, and GQ
+## bcftools query -f '%CHROM\t%POS\t%ID\t%REF\t%ALT\t%FILTER[\t%SAMPLE\t%GT\t%DP\t%GQ]\n' "$vcf" | less -S
+
