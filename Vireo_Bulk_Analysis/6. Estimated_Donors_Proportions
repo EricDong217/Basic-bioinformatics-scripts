@@ -1,3 +1,5 @@
+############################################## 1. R script #############################################
+
 props <- read.csv("/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/H9_gene_proportions_merged.csv", check.names = FALSE, stringsAsFactors = FALSE)
 counts <- read.delim("/mnt/share1/scratch/haodong/projects/EN00012678_1/RNA_downsample/Annotation/featureCounts.countTable.annotated.tsv", check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = "NA")
 OUTDIR <- "/mnt/share1/scratch/haodong/projects/Vireobulk_analysis/data/Downsample_merge_and_DEA/H9_estimated_counts_DESeq2"
@@ -64,3 +66,4 @@ write.csv(
     file.path(OUTDIR, "H9_estimated_counts.csv"),
     row.names = FALSE, na = "NA"
 )
+
